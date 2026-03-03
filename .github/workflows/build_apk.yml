@@ -40,35 +40,48 @@ jobs:
       - name: Instalar Buildozer e Cython
         run: |
           pip install --upgrade pip
-          pip install buildozer cython==0.29.37
+          pip install buildozer==1.5.0 cython==0.29.37
 
-      # Aceita todas as licenças do Android SDK do runner (evita prompts interativos)
+      # Pre-aceita licenças do SDK via arquivos (sem sdkmanager interativo)
       - name: Aceitar licenças do Android SDK
         run: |
-          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager \
-            "build-tools;34.0.0" \
-            "platforms;android-33" || true
+          mkdir -p $ANDROID_HOME/licenses
+          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e" \
+            > $ANDROID_HOME/licenses/android-sdk-license
+          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" \
+            > $ANDROID_HOME/licenses/android-sdk-preview-license
+          echo -e "\n33b6937984c3f626e5b1e3a5ea8c8b8c8b8c8b8c" \
+            > $ANDROID_HOME/licenses/android-googletv-license
+          # Copia para onde o buildozer gerencia o próprio SDK também
+          mkdir -p ~/.buildozer/android/platform/android-sdk/licenses
+          cp $ANDROID_HOME/licenses/* ~/.buildozer/android/platform/android-sdk/licenses/ 2>/dev/null || true
 
       - name: Compilar APK
         run: |
-          # 'yes |' aceita automaticamente qualquer prompt de licença do buildozer
-          # '${PIPESTATUS[0]}' captura o exit code do buildozer (não do tee)
-          yes | buildozer android debug 2>&1 | tee build.log
-          exit ${PIPESTATUS[0]}
+          buildozer android debug 2>&1 | tee build.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          exit $BUILD_EXIT
         env:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
-          # Aponta buildozer para o SDK já instalado no runner (com licenças aceitas)
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
-      - name: Verificar resultado (sempre executa)
+      - name: Mostrar erros do log (sempre executa)
         if: always()
         run: |
-          echo "=== Conteudo de bin/ ==="
-          ls -lh bin/ 2>/dev/null || echo "ERRO: pasta bin/ nao encontrada - build falhou"
+          echo "=== LINHAS COM DOWNLOAD/ERROR ==="
+          grep -n "Download\|404\|Error\|failed\|FAILED\|exception" build.log \
+            2>/dev/null | head -80 || echo "Nenhum erro encontrado no log"
           echo ""
-          echo "=== Ultimas 60 linhas do log ==="
-          tail -60 build.log 2>/dev/null || echo "Log nao encontrado"
+          echo "=== Conteudo de bin/ ==="
+          ls -lh bin/ 2>/dev/null || echo "bin/ vazio ou inexistente"
+
+      # Sobe o log COMPLETO como artifact para analise
+      - name: Upload log completo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
 
       - name: Upload APK
         if: success()
