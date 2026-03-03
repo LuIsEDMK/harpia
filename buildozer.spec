@@ -9,7 +9,9 @@ source.exclude_dirs = tests, bin, .venv, .git, .idea, __pycache__, .jbeval
 
 version = 1.0.0
 android.numeric_version = 100
-requirements = python3==3.12,kivy==2.3.1,hostpython3==3.12
+# python3==3.11 + kivy==2.3.0: combinacao testada e disponivel no p4a
+# hostpython3 e incluido automaticamente - NAO adicionar aqui
+requirements = python3==3.11,kivy==2.3.0
 
 # ----- Tela ---------------------------------------------------------------
 # Mantém a orientação landscape (dashboard horizontal)
