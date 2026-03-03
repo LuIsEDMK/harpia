@@ -42,12 +42,24 @@ jobs:
           pip install --upgrade pip
           pip install buildozer cython==0.29.37
 
+      # Aceita todas as licenças do Android SDK do runner (evita prompts interativos)
+      - name: Aceitar licenças do Android SDK
+        run: |
+          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager \
+            "build-tools;34.0.0" \
+            "platforms;android-33" || true
+
       - name: Compilar APK
         run: |
-          set -o pipefail
-          buildozer android debug 2>&1 | tee build.log
+          # 'yes |' aceita automaticamente qualquer prompt de licença do buildozer
+          # '${PIPESTATUS[0]}' captura o exit code do buildozer (não do tee)
+          yes | buildozer android debug 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
         env:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+          # Aponta buildozer para o SDK já instalado no runner (com licenças aceitas)
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
       - name: Verificar resultado (sempre executa)
         if: always()
