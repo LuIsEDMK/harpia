@@ -9,9 +9,9 @@ source.exclude_dirs = tests, bin, .venv, .git, .idea, __pycache__, .jbeval
 
 version = 1.0.0
 android.numeric_version = 100
-# python3==3.11 + kivy==2.3.0: combinacao testada e disponivel no p4a
-# hostpython3 e incluido automaticamente - NAO adicionar aqui
-requirements = python3==3.11,kivy==2.3.0
+# NAO pinar versao do python3: gera URL errada (/ftp/python/3.11/Python-3.11.tgz → 404)
+# p4a usa internamente python3 3.11.5 com URL correta (/ftp/python/3.11.5/Python-3.11.5.tgz)
+requirements = kivy==2.3.0
 
 # ----- Tela ---------------------------------------------------------------
 # Mantém a orientação landscape (dashboard horizontal)
