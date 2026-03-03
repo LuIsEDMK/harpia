@@ -1,0 +1,23 @@
+# Build artifacts
+bin/
+.buildozer/
+*.apk
+*.aab
+carcara.zip
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# IDE
+.idea/
+.jbeval/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

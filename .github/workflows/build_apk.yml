@@ -1,0 +1,69 @@
+name: Build Carcará APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:   # permite rodar manualmente pelo site do GitHub
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    steps:
+      # 1. Faz checkout do código
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      # 2. Configura Python 3.11 (mais estável com buildozer/kivy)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 3. Cache do buildozer (.buildozer) para builds futuras serem muito mais rápidas
+      - name: Cache buildozer global
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ hashFiles('buildozer.spec') }}
+          restore-keys: buildozer-
+
+      # 4. Instala dependências do sistema
+      - name: Instalar dependências do sistema
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            python3-pip git zip unzip \
+            openjdk-17-jdk \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev \
+            cmake libffi-dev libssl-dev \
+            build-essential libltdl-dev
+
+      # 5. Instala buildozer + cython
+      - name: Instalar Buildozer e Cython
+        run: |
+          pip install --upgrade pip
+          pip install buildozer cython==0.29.37
+
+      # 6. Compila o APK
+      - name: Compilar APK (buildozer android debug)
+        run: |
+          buildozer android debug 2>&1 | tail -50
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+
+      # 7. Faz upload do APK como artefato do GitHub (disponível para download)
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: carcara-apk
+          path: bin/*.apk
+          retention-days: 30
+
+      # 8. Mostra info do APK gerado
+      - name: Info do APK
+        run: |
+          echo "=== APK gerado ==="
+          ls -lh bin/*.apk || echo "Nenhum APK encontrado em bin/"
