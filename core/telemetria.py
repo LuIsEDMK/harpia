@@ -46,7 +46,7 @@ from kivy.clock import Clock
 
 # Hardware layer — import protegido para não quebrar em ambientes sem pyserial/bleak
 try:
-    from hardware import HardwareLayer, ConnectionMode, SensorReading
+    from hw.hardware import HardwareLayer, ConnectionMode, SensorReading
     _HW_AVAILABLE = True
 except ImportError:
     _HW_AVAILABLE = False
